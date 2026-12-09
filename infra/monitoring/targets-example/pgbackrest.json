@@ -1,0 +1,6 @@
+[
+  {
+    "targets": ["repo-a:9854"],
+    "labels": { "site": "a", "cluster": "ecif-a" }
+  }
+]

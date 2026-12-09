@@ -1,0 +1,26 @@
+# One etcd member of a site DCS cluster. Client and peer traffic both use mutual TLS; metrics are
+# served separately over plain HTTP on the management network only.
+name: ${PROJECT}
+services:
+  etcd:
+    image: ${IMAGE}
+    container_name: ${NODE}
+    hostname: ${NODE}
+    command: [ "/usr/local/bin/etcd" ]
+    env_file: [ "${ENV_FILE}" ]
+    labels:
+      pgpoc.kind: etcd
+      pgpoc.site: ${SITE}
+    mem_limit: ${MEM_LIMIT}
+    cpus: ${CPUS}
+    restart: "no"
+    networks: [ site, mgmt ]
+    volumes:
+      - { type: volume, source: data, target: /var/lib/etcd }
+      - { type: volume, source: pki, target: /pki, read_only: true, volume: { subpath: "${NODE}" } }
+volumes:
+  data: { name: "${PREFIX}-${NODE}-data" }
+  pki: { external: true, name: "${PREFIX}-pki" }
+networks:
+  site: { external: true, name: "${NET_SITE}" }
+  mgmt: { external: true, name: "${NET_MGMT}" }

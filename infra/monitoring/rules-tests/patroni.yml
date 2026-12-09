@@ -1,0 +1,398 @@
+rule_files:
+  - ../rules/patroni.yml
+
+evaluation_interval: 1m
+
+tests:
+  # One healthy three-node cluster: a primary, two quorum candidates caught up
+  # with it, a configuration store answering every second, and a timeline that
+  # has not moved. Every rule in the file is asserted silent against it.
+  - interval: 1m
+    name: a healthy cluster raises nothing
+    input_series:
+      - series: 'patroni_primary{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1+0x14'
+      - series: 'patroni_primary{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x14'
+      - series: 'patroni_primary{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '0+0x14'
+      - series: 'patroni_standby_leader{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_standby_leader{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x14'
+      - series: 'patroni_standby_leader{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '0+0x14'
+      - series: 'patroni_sync_standby{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_sync_standby{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x14'
+      - series: 'patroni_sync_standby{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '0+0x14'
+      - series: 'patroni_quorum_standby{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_quorum_standby{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '1+0x14'
+      - series: 'patroni_quorum_standby{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '1+0x14'
+      - series: 'patroni_cluster_unlocked{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_cluster_unlocked{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x14'
+      - series: 'patroni_dcs_last_seen{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+60x14'
+      - series: 'patroni_dcs_last_seen{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+60x14'
+      - series: 'patroni_failsafe_mode_is_active{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_postgres_timeline{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '7+0x14'
+      - series: 'patroni_postgres_timeline{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '7+0x14'
+      - series: 'patroni_postgres_running{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1+0x14'
+      - series: 'patroni_postgres_running{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '1+0x14'
+      - series: 'patroni_pending_restart{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_is_paused{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_replica{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_replica{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '1+0x14'
+      - series: 'patroni_replica{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '1+0x14'
+      - series: 'patroni_xlog_location{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1000000+0x14'
+      - series: 'patroni_xlog_location{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x14'
+      - series: 'patroni_xlog_location{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '0+0x14'
+      - series: 'patroni_xlog_replayed_location{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x14'
+      - series: 'patroni_xlog_replayed_location{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '999000+0x14'
+      - series: 'patroni_xlog_replayed_location{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '999500+0x14'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: PatroniNoLeader
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniMultipleLeaders
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniClusterUnlocked
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniNoSynchronousCandidate
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniDcsUnreachable
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniFailsafeModeActive
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniTimelineChanged
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniPostgresNotRunning
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniPendingRestart
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniPaused
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PatroniReplicationLagBytes
+        exp_alerts: []
+
+  - interval: 1m
+    name: no node claims leadership
+    input_series:
+      - series: 'patroni_primary{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1 1 0 0 0 0 0 0'
+      - series: 'patroni_primary{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x7'
+      - series: 'patroni_standby_leader{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x7'
+      - series: 'patroni_standby_leader{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x7'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PatroniNoLeader
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Cluster ecif-a has no leader."
+              description: "No node reports itself as primary or as standby leader. Writes to this cluster cannot succeed until a leader is elected."
+      - eval_time: 6m
+        alertname: PatroniMultipleLeaders
+        exp_alerts: []
+
+  - interval: 1m
+    name: two nodes claim leadership at once
+    input_series:
+      - series: 'patroni_primary{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1+0x7'
+      - series: 'patroni_primary{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '1+0x7'
+      - series: 'patroni_standby_leader{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x7'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PatroniMultipleLeaders
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Cluster ecif-a reports more than one leader."
+              description: "More than one node claims to be primary or standby leader at the same time. Treat this as a split brain: stop client traffic and establish which node holds the valid lease before anything else."
+      - eval_time: 5m
+        alertname: PatroniNoLeader
+        exp_alerts: []
+
+  - interval: 1m
+    name: the leader lease is gone from the configuration store
+    input_series:
+      - series: 'patroni_cluster_unlocked{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0 0 1 1 1 1 1 1'
+      - series: 'patroni_cluster_unlocked{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0 0 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PatroniClusterUnlocked
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Cluster ecif-a holds no valid leader lease."
+              description: "The leader key is absent or expired in the distributed configuration store. No node is authorised to accept writes while this is true."
+
+  - interval: 1m
+    name: a primary is left with no synchronous candidate
+    input_series:
+      - series: 'patroni_primary{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1+0x7'
+      - series: 'patroni_primary{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x7'
+      - series: 'patroni_sync_standby{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x7'
+      - series: 'patroni_sync_standby{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x7'
+      - series: 'patroni_quorum_standby{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x7'
+      - series: 'patroni_quorum_standby{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '1 1 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PatroniNoSynchronousCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Cluster ecif-a has no eligible synchronous candidate."
+              description: "Strict quorum synchronous mode is configured, so the primary will block every commit that needs an acknowledgement instead of degrading durability. Restore a replica before expecting writes to complete."
+
+  - interval: 1m
+    name: a replicating site without a primary is not asked for candidates
+    input_series:
+      - series: 'patroni_primary{job="patroni",instance="pg-b1:8008",site="b",cluster="ecif-b",scope="ecif-b",name="pg-b1"}'
+        values: '0+0x7'
+      - series: 'patroni_standby_leader{job="patroni",instance="pg-b1:8008",site="b",cluster="ecif-b",scope="ecif-b",name="pg-b1"}'
+        values: '1+0x7'
+      - series: 'patroni_sync_standby{job="patroni",instance="pg-b1:8008",site="b",cluster="ecif-b",scope="ecif-b",name="pg-b1"}'
+        values: '0+0x7'
+      - series: 'patroni_quorum_standby{job="patroni",instance="pg-b1:8008",site="b",cluster="ecif-b",scope="ecif-b",name="pg-b1"}'
+        values: '0+0x7'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PatroniNoSynchronousCandidate
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: PatroniNoLeader
+        exp_alerts: []
+
+  - interval: 1m
+    name: one node stops reaching the configuration store
+    input_series:
+      - series: 'patroni_dcs_last_seen{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '100+0x14'
+      - series: 'patroni_dcs_last_seen{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+60x14'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: PatroniDcsUnreachable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: patroni
+              instance: pg-a1:8008
+              site: a
+              cluster: ecif-a
+              scope: ecif-a
+              name: pg-a1
+            exp_annotations:
+              summary: "Node pg-a1 in cluster ecif-a cannot reach the configuration store."
+              description: "This node has not completed a read from the distributed configuration store recently. If it is the leader it will demote itself once its lease expires, unless failsafe mode is in effect."
+
+  - interval: 1m
+    name: failsafe mode takes over from the configuration store
+    input_series:
+      - series: 'patroni_failsafe_mode_is_active{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0 0 1 1 1 1 1 1'
+      - series: 'patroni_failsafe_mode_is_active{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x7'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PatroniFailsafeModeActive
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: patroni
+              instance: pg-a1:8008
+              site: a
+              cluster: ecif-a
+              scope: ecif-a
+              name: pg-a1
+            exp_annotations:
+              summary: "Failsafe mode is active on pg-a1 in cluster ecif-a."
+              description: "The node is retaining its role without a usable configuration store because it can still reach every known member directly. Restore the configuration store before any further topology change."
+
+  - interval: 1m
+    name: a promotion advances the timeline
+    input_series:
+      - series: 'patroni_postgres_timeline{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '7 7 7 8 8 8 8 8 8 8 8 8 8'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: PatroniTimelineChanged
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: patroni
+              instance: pg-a2:8008
+              site: a
+              cluster: ecif-a
+              scope: ecif-a
+              name: pg-a2
+            exp_annotations:
+              summary: "Timeline advanced on pg-a2 in cluster ecif-a."
+              description: "A promotion occurred within the last ten minutes. Confirm it was intended, and that the previous leader was fenced before the new one started accepting writes."
+
+  - interval: 1m
+    name: patroni answers but its database is stopped
+    input_series:
+      - series: 'patroni_postgres_running{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '1 1 0 0 0 0 0 0'
+      - series: 'patroni_postgres_running{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '1+0x7'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PatroniPostgresNotRunning
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: patroni
+              instance: pg-a2:8008
+              site: a
+              cluster: ecif-a
+              scope: ecif-a
+              name: pg-a2
+            exp_annotations:
+              summary: "PostgreSQL is not running on pg-a2 in cluster ecif-a."
+              description: "Patroni can be reached but reports that its managed PostgreSQL instance is not running."
+
+  - interval: 1m
+    name: a configuration change waits for a restart
+    input_series:
+      - series: 'patroni_pending_restart{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '1+0x20'
+      - series: 'patroni_pending_restart{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: PatroniPendingRestart
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: patroni
+              instance: pg-a3:8008
+              site: a
+              cluster: ecif-a
+              scope: ecif-a
+              name: pg-a3
+            exp_annotations:
+              summary: "Node pg-a3 in cluster ecif-a is waiting for a restart."
+              description: "A configuration change that only takes effect on restart has been applied but not activated. The running configuration and the intended one differ until the node is restarted in a maintenance window."
+      - eval_time: 10m
+        alertname: PatroniPendingRestart
+        exp_alerts: []
+
+  - interval: 1m
+    name: cluster management is left paused
+    input_series:
+      - series: 'patroni_is_paused{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1+0x15'
+    alert_rule_test:
+      - eval_time: 13m
+        alertname: PatroniPaused
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: patroni
+              instance: pg-a1:8008
+              site: a
+              cluster: ecif-a
+              scope: ecif-a
+              name: pg-a1
+            exp_annotations:
+              summary: "Cluster management is paused on pg-a1 in cluster ecif-a."
+              description: "Automatic failover and role management are disabled. If this is not an ongoing maintenance window, the cluster is unprotected."
+      - eval_time: 5m
+        alertname: PatroniPaused
+        exp_alerts: []
+
+  - interval: 1m
+    name: one replica falls far behind while the other keeps up
+    input_series:
+      - series: 'patroni_xlog_location{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '1000000000+0x10'
+      - series: 'patroni_xlog_location{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '0+0x10'
+      - series: 'patroni_xlog_location{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '0+0x10'
+      - series: 'patroni_xlog_replayed_location{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x10'
+      - series: 'patroni_xlog_replayed_location{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '500000000+0x10'
+      - series: 'patroni_xlog_replayed_location{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '999999000+0x10'
+      - series: 'patroni_replica{job="patroni",instance="pg-a1:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a1"}'
+        values: '0+0x10'
+      - series: 'patroni_replica{job="patroni",instance="pg-a2:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a2"}'
+        values: '1+0x10'
+      - series: 'patroni_replica{job="patroni",instance="pg-a3:8008",site="a",cluster="ecif-a",scope="ecif-a",name="pg-a3"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: PatroniReplicationLagBytes
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: patroni
+              instance: pg-a2:8008
+              site: a
+              cluster: ecif-a
+              scope: ecif-a
+              name: pg-a2
+            exp_annotations:
+              summary: "Replica pg-a2 in cluster ecif-a is far behind its leader."
+              description: "The replay position of this replica trails the leader's write position by more than 256 MiB. A replica this far behind is unlikely to be a useful failover candidate and may be holding write-ahead log segments on the leader."

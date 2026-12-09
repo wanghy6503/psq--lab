@@ -1,0 +1,10 @@
+[
+  {
+    "targets": ["etcd-a1:2381", "etcd-a2:2381", "etcd-a3:2381"],
+    "labels": { "site": "a", "cluster": "etcd-a" }
+  },
+  {
+    "targets": ["etcd-b1:2381"],
+    "labels": { "site": "b", "cluster": "etcd-b" }
+  }
+]

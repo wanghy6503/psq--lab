@@ -1,0 +1,58 @@
+# Exact versions of everything the proof of concept builds or runs. Third-party and base images are
+# referenced by digest; the packages this project selects (PostgreSQL, extensions, Patroni,
+# pgBackRest, PgBouncer) by their full package version. The remaining operating-system packages take
+# the security updates current at build time, so they are recorded per build in the image SBOMs
+# rather than here. The control CLI reads this file for image build arguments and records the ids
+# of locally built images under built_images.
+resolved_at: "2026-12-08"
+track: pg18
+
+base_images:
+  debian: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+  temurin_jre: eclipse-temurin:25-jre@sha256:f9e65324a37f28209ce7dd0e5149a7aa954520ed936fb87813cf6ded2400a112
+  temurin_jdk: eclipse-temurin:25-jdk@sha256:83f4a7fc27df94dcc7b8de04d14cbbba8da14406f921e966969c3b09000aa507
+
+tracks:
+  pg18:
+    pg_major: "18"
+    postgresql: 18.7-1.pgdg13+5
+    pgaudit: 18.1-1.pgdg13+1
+    credcheck: 6.0-2.pgdg13+1
+  pg19:
+    pg_major: "19"
+    postgresql: 19.0-2.pgdg13+1
+    pgaudit: 19.0-2.pgdg13+1
+    credcheck: 6.0-2.pgdg13+1
+
+packages:
+  pgbackrest: 2.60.1-1.pgdg13+1
+  patroni: 4.1.5-3.pgdg13+1
+  pgbouncer: 1.26.1-1.pgdg13+1
+
+binaries:
+  pgbackrest_exporter:
+    version: 0.25.0
+    url: https://github.com/woblerr/pgbackrest_exporter/releases/download/v0.25.0/pgbackrest_exporter-0.25.0-linux-x86_64.tar.gz
+    sha256: d0372c14757fb8590e7275401c6aeb36909bebf6135c1d72039547a8d3321054
+
+third_party_images:
+  etcd: gcr.io/etcd-development/etcd:v3.7.4@sha256:47d217be8ec4ca943954b5f4bf8029ee9bc0ffb05fbe2a44d579a1f640e03ed4
+  prometheus: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+  alertmanager: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+  postgres_exporter: quay.io/prometheuscommunity/postgres-exporter:v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
+  pgbouncer_exporter: quay.io/prometheuscommunity/pgbouncer-exporter:v0.12.1@sha256:30f31b6c2efdad3647f8182cc7c1a3a19e42bae5d17387694989f969371c230d
+  syft: anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a
+  trivy: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+java:
+  jdk: "25"
+  gradle: 9.9.3
+  catalog: gradle/libs.versions.toml
+
+built_images:
+  harness: pgpoc/harness:poc@sha256:ad970151574165c5f92da249cc84e4ee72197f698654a33ac2bab3407f783d36
+  pg-node-pg18: pgpoc/pg-node:pg18@sha256:5fad36634102b800d993f74e5ad461e13b80cfedbf899713dc235454f06edb61
+  pg-node-pg19: pgpoc/pg-node:pg19@sha256:e3b5d1525ee793991343bcf75ac4189e3edae6ef82480401c850c686b97f59ee
+  pgbouncer: pgpoc/pgbouncer:poc@sha256:91d11b6dfb88624ef48bc7e1975375cda98b3bb2db1b2907e8c98519de7b3c52
+  repo: pgpoc/repo:poc@sha256:d3d2190e257d146a62325cedd8903e4e1213aa5de49c3b5695863a0e393651b8
+  tools: pgpoc/tools:poc@sha256:4d392961baed2139601b8d8a5469f6d7fb83749b3d1801d1bb2c975815946024

@@ -1,0 +1,96 @@
+# Database-level state, collected through the multi-target exporter. The
+# instance label here is the database address, not the exporter's, because the
+# scrape configuration rewrites it before the sample is stored.
+#
+# There is no filesystem free-space metric in this stack: nothing in the
+# permitted component set reports it, so the space rules below work from what
+# PostgreSQL itself can see - the size of its write-ahead log directory and the
+# margin left before a replication slot stops being safe.
+groups:
+  - name: postgres
+    rules:
+      - alert: PostgresProbeFailed
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The exporter cannot query PostgreSQL at {{ $labels.instance }}."
+          description: "The exporter reached this database address but could not complete a query. The instance may be down, refusing connections, or rejecting the monitoring credential."
+
+      - alert: PostgresReplicationLagSeconds
+        expr: pg_replication_lag_seconds > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Replica {{ $labels.instance }} in cluster {{ $labels.cluster }} is lagging in time."
+          description: "This replica is more than a minute behind in replay. Reads served from it are stale by at least that much, and it is a poor failover candidate while the condition lasts."
+
+      # A failing archiver is the quiet way to lose point-in-time recovery: the
+      # database keeps serving traffic, and the recovery window stops moving.
+      - alert: PostgresWalArchiveFailing
+        expr: increase(pg_stat_archiver_failed_count[15m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Write-ahead log archiving is failing on {{ $labels.instance }}."
+          description: "At least one archive attempt has failed in the last fifteen minutes. Segments accumulate locally while this lasts, and the recoverable window stops advancing."
+
+      - alert: PostgresWalArchiveStalled
+        expr: pg_stat_archiver_last_archive_age > 900
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No write-ahead log segment has been archived recently on {{ $labels.instance }}."
+          description: "The last successful archive is more than fifteen minutes old. Either the database is idle or the archive command is stuck; both look the same here, so confirm which before standing down."
+
+      - alert: PostgresConnectionsNearLimit
+        # Matching on the instance alone, and keeping the left side's grouping,
+        # is what carries the site and cluster labels through to the alert.
+        expr: |
+          sum by (instance, site, cluster) (pg_stat_database_numbackends)
+          / on (instance) group_left ()
+          pg_settings_max_connections
+          > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Connection use on {{ $labels.instance }} is near the configured limit."
+          description: "More than eighty percent of the connection budget is in use. Once the limit is reached, new connections are refused and the reserved administrative slots become the only way in."
+
+      # A slot that no one is consuming pins write-ahead log segments on the
+      # primary indefinitely, which is how a healthy-looking cluster fills its
+      # disk.
+      - alert: PostgresReplicationSlotInactive
+        expr: pg_replication_slots_active == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Replication slot {{ $labels.slot_name }} on {{ $labels.instance }} has no consumer."
+          description: "The slot exists but nothing is reading from it. It will retain write-ahead log segments on this instance until a consumer returns or the slot is dropped."
+
+      # The safe margin shrinks as the slot falls behind and goes negative once
+      # the slot can no longer be served. Alerting while it is still positive
+      # leaves room to act.
+      - alert: PostgresReplicationSlotWalAtRisk
+        expr: pg_replication_slots_safe_wal_size_bytes < 1073741824
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Replication slot {{ $labels.slot_name }} on {{ $labels.instance }} is close to losing its segments."
+          description: "Less than a gibibyte of margin remains before the segments this slot still needs become eligible for removal. If that happens the consumer has to be rebuilt from a fresh copy."
+
+      - alert: PostgresWalDirectoryLarge
+        expr: pg_wal_size_bytes > 16106127360
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The write-ahead log directory on {{ $labels.instance }} has grown large."
+          description: "The directory holds more than fifteen gibibytes. Growth like this follows a stalled archive command or a slot with no consumer; find which before the volume fills."

@@ -1,0 +1,128 @@
+rule_files:
+  - ../rules/pgbouncer.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    name: a pool serving clients without queueing raises nothing
+    input_series:
+      - series: 'pgbouncer_up{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '1+0x15'
+      - series: 'pgbouncer_pools_client_waiting_connections{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a",database="ecif",user="ecif_app"}'
+        values: '0+0x15'
+      - series: 'pgbouncer_pools_client_maxwait_seconds{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a",database="ecif",user="ecif_app"}'
+        values: '0+0x15'
+      - series: 'pgbouncer_used_clients{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '120+0x15'
+      - series: 'pgbouncer_config_max_client_connections{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '500+0x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: PgBouncerDown
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PgBouncerClientsWaiting
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PgBouncerClientWaitTooLong
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: PgBouncerClientConnectionsNearLimit
+        exp_alerts: []
+
+  - interval: 1m
+    name: the exporter loses its administrative connection to the pooler
+    input_series:
+      - series: 'pgbouncer_up{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '1 1 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PgBouncerDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: pgbouncer
+              instance: pgbouncer-a1:9127
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "The pool exporter on pgbouncer-a1:9127 cannot reach its pooler."
+              description: "The exporter is running but its administrative query to the pooler failed. Clients routed through this pooler are likely failing too."
+
+  - interval: 1m
+    name: clients queue in front of a saturated pool
+    input_series:
+      - series: 'pgbouncer_pools_client_waiting_connections{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a",database="ecif",user="ecif_app"}'
+        values: '0 0 12 12 12 12 12 12 12 12 12 12'
+      - series: 'pgbouncer_pools_client_waiting_connections{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a",database="ecif",user="ecif_ro"}'
+        values: '0+0x11'
+      - series: 'pgbouncer_pools_client_maxwait_seconds{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a",database="ecif",user="ecif_app"}'
+        values: '0 0 9 9 9 9 9 9 9 9 9 9'
+      - series: 'pgbouncer_pools_client_maxwait_seconds{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a",database="ecif",user="ecif_ro"}'
+        values: '0+0x11'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PgBouncerClientsWaiting
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: pgbouncer
+              instance: pgbouncer-a1:9127
+              site: a
+              cluster: ecif-a
+              database: ecif
+              user: ecif_app
+            exp_annotations:
+              summary: "Clients are queueing at pgbouncer-a1:9127 for database ecif as user ecif_app."
+              description: "At least one client has been waiting for a server connection for five minutes. Either the pool is too small for the offered load or the backend is not returning connections."
+      - eval_time: 10m
+        alertname: PgBouncerClientWaitTooLong
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: pgbouncer
+              instance: pgbouncer-a1:9127
+              site: a
+              cluster: ecif-a
+              database: ecif
+              user: ecif_app
+            exp_annotations:
+              summary: "A client at pgbouncer-a1:9127 has waited too long for database ecif as user ecif_app."
+              description: "The oldest unserved client has been waiting more than five seconds. Applications are seeing this as latency against the database even though the database itself is not the bottleneck."
+      - eval_time: 3m
+        alertname: PgBouncerClientsWaiting
+        exp_alerts: []
+
+  - interval: 1m
+    name: client connections approach the pooler's own limit
+    input_series:
+      - series: 'pgbouncer_used_clients{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '450+0x15'
+      - series: 'pgbouncer_config_max_client_connections{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '500+0x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: PgBouncerClientConnectionsNearLimit
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: pgbouncer
+              instance: pgbouncer-a1:9127
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Client connection use at pgbouncer-a1:9127 is near the pooler's limit."
+              description: "More than eighty percent of the pooler's client connection budget is in use. Past the limit the pooler refuses new clients outright, which looks to applications like the database being unreachable."
+
+  - interval: 1m
+    name: a pooler reporting no client limit is not treated as saturated
+    input_series:
+      - series: 'pgbouncer_used_clients{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '450+0x15'
+      - series: 'pgbouncer_config_max_client_connections{job="pgbouncer",instance="pgbouncer-a1:9127",site="a",cluster="ecif-a"}'
+        values: '0+0x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: PgBouncerClientConnectionsNearLimit
+        exp_alerts: []

@@ -1,0 +1,7 @@
+# Every text file is stored and checked out with LF so shell scripts and configs baked into
+# Linux images behave the same whether the checkout happened on Windows or Linux.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.jar binary
+*.png binary

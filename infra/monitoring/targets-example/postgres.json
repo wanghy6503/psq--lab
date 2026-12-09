@@ -1,0 +1,10 @@
+[
+  {
+    "targets": ["pg-a1:5432", "pg-a2:5432", "pg-a3:5432"],
+    "labels": { "site": "a", "cluster": "ecif-a" }
+  },
+  {
+    "targets": ["pg-b1:5432", "pg-b2:5432"],
+    "labels": { "site": "b", "cluster": "ecif-b" }
+  }
+]

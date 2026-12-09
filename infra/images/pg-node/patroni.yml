@@ -1,0 +1,155 @@
+# Settings shared by every PostgreSQL node. Per-node values come from the environment:
+#   PATRONI_NAME, PATRONI_SCOPE, PATRONI_RESTAPI_CONNECT_ADDRESS, PATRONI_POSTGRESQL_CONNECT_ADDRESS,
+#   PATRONI_ETCD3_HOSTS and the credential variables exported by the entrypoint.
+# Values under bootstrap.dcs are written to the DCS only when a cluster is first initialised; the
+# control CLI later patches the dynamic configuration with sizes derived from the inventory.
+namespace: /service/
+
+log:
+  level: INFO
+  format: '%(asctime)s %(levelname)s: %(message)s'
+
+restapi:
+  listen: 0.0.0.0:8008
+  certfile: /pki/node.crt
+  keyfile: /pki/node.key
+  cafile: /pki/ca.crt
+  # Read-only endpoints (health, metrics) need only server-side TLS; state-changing calls also
+  # require the basic-auth credentials below.
+  verify_client: optional
+  authentication:
+    username: patroni
+
+ctl:
+  cacert: /pki/ca.crt
+  certfile: /pki/node.crt
+  keyfile: /pki/node.key
+  insecure: false
+
+etcd3:
+  # The client certificate carries no CN: etcd refuses gateway requests whose certificate has one
+  # once authentication is enabled. Identity comes from the etcd user below.
+  protocol: https
+  cacert: /pki/ca.crt
+  cert: /pki/etcd-client.crt
+  key: /pki/etcd-client.key
+  username: patroni
+
+bootstrap:
+  dcs:
+    ttl: 30
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 1048576
+    # Zero data loss inside the site: a commit is acknowledged only after at least one of the
+    # other site members confirms it, and writes stop rather than degrade when none can.
+    synchronous_mode: quorum
+    synchronous_mode_strict: true
+    synchronous_node_count: 1
+    failsafe_mode: false
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        wal_level: replica
+        hot_standby: 'on'
+        max_connections: 200
+        max_wal_senders: 16
+        max_replication_slots: 16
+        max_locks_per_transaction: 128
+        wal_keep_size: 256MB
+        max_slot_wal_keep_size: 4GB
+        wal_compression: lz4
+        default_toast_compression: lz4
+        wal_log_hints: 'on'
+        archive_mode: 'on'
+        archive_command: pgbackrest --stanza=ecif archive-push %p
+        archive_timeout: 60s
+        shared_preload_libraries: pg_stat_statements,pgaudit,credcheck
+        password_encryption: scram-sha-256
+        ssl_min_protocol_version: TLSv1.2
+        idle_in_transaction_session_timeout: 60s
+        lock_timeout: 0
+        statement_timeout: 0
+        track_io_timing: 'on'
+        track_commit_timestamp: 'on'
+        log_line_prefix: '%m [%p] %q%u@%d app=%a client=%h '
+        log_checkpoints: 'on'
+        log_lock_waits: 'on'
+        log_connections: 'on'
+        log_disconnections: 'on'
+        log_min_duration_statement: 1000
+        log_temp_files: 0
+        pgaudit.log: 'role,ddl'
+        pgaudit.log_catalog: 'off'
+        pgaudit.log_parameter: 'off'
+        # Password policy, enforced for every role including superusers: at least 12 characters with
+        # upper case, lower case and a digit, never containing the role name, and none of the last
+        # five passwords or any used within a year may come back.
+        credcheck.password_min_length: 12
+        credcheck.password_min_upper: 1
+        credcheck.password_min_lower: 1
+        credcheck.password_min_digit: 1
+        credcheck.password_contain_username: 'on'
+        credcheck.password_reuse_history: 5
+        credcheck.password_reuse_interval: 365
+      recovery_conf:
+        restore_command: pgbackrest --stanza=ecif archive-get %f "%p"
+  initdb:
+    - data-checksums
+    - encoding: UTF8
+    - locale: C.UTF-8
+    - locale-provider: builtin
+    - builtin-locale: C.UTF-8
+    - auth-local: peer
+    - auth-host: scram-sha-256
+
+postgresql:
+  listen: 0.0.0.0:5432
+  data_dir: /var/lib/postgresql/data/pgdata
+  pgpass: /tmp/pgpass
+  use_unix_socket: true
+  # Patroni reads a replica's own timeline and position through a local replication connection.
+  # Over TCP that would target "localhost", which the node certificate does not name, so the
+  # verify-full policy would refuse it; the Unix socket needs no certificate and never leaves the host.
+  use_unix_socket_repl: true
+  authentication:
+    superuser:
+      username: postgres
+    replication:
+      username: replicator
+      sslmode: verify-full
+      sslrootcert: /pki/ca.crt
+    rewind:
+      username: rewinder
+      sslmode: verify-full
+      sslrootcert: /pki/ca.crt
+  parameters:
+    unix_socket_directories: /var/run/postgresql
+    ssl: 'on'
+    ssl_cert_file: /pki/node.crt
+    ssl_key_file: /pki/node.key
+    ssl_ca_file: /pki/ca.crt
+  # Network access is TLS-only and password-authenticated; anything not matched is rejected.
+  pg_hba:
+    - local   all          all                       peer
+    - local   replication  replicator                scram-sha-256
+    - hostssl replication  replicator  all           scram-sha-256
+    - hostssl all          all         all           scram-sha-256
+    - hostnossl all        all         all           reject
+  create_replica_methods:
+    - basebackup
+  basebackup:
+    - checkpoint: fast
+  remove_data_directory_on_rewind_failure: true
+  remove_data_directory_on_diverged_timelines: true
+
+watchdog:
+  # Container hosts used for laboratory runs expose no watchdog device; physical hosts override this.
+  mode: 'off'
+
+tags:
+  nofailover: false
+  noloadbalance: false
+  clonefrom: false
+  nosync: false

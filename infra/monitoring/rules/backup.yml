@@ -1,0 +1,76 @@
+# Backup and archive state.
+#
+# The exporter behind these metrics refreshes on its own schedule, measured in
+# minutes rather than seconds, and serves cached values in between. Detection
+# here can never be faster than that cycle, so every rule in this group holds
+# for longer than one refresh before firing: a shorter hold would only
+# rediscover the cache, not the cluster.
+groups:
+  - name: backup
+    rules:
+      - alert: PgBackRestExporterUnhealthy
+        expr: pgbackrest_exporter_status == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The backup exporter on {{ $labels.instance }} cannot read backup state."
+          description: "The exporter is running but its call into the backup tool failed. Backup age and status in this group are stale while this lasts, so their silence means nothing."
+
+      - alert: PgBackRestStanzaUnhealthy
+        expr: pgbackrest_stanza_status != 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backup stanza {{ $labels.stanza }} on {{ $labels.instance }} is not healthy."
+          description: "The stanza reports a non-zero status: missing data, no valid backup, or a mismatch between repositories. Recovery from this stanza cannot be assumed to work until the cause is identified."
+
+      - alert: PgBackRestRepoUnhealthy
+        expr: pgbackrest_repo_status != 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backup repository {{ $labels.repo_key }} for stanza {{ $labels.stanza }} is not healthy."
+          description: "One of the two repositories reports a problem. The second copy exists so that this is recoverable, which it stops being if the other one degrades too."
+
+      - alert: PgBackRestWalArchiveInvalid
+        expr: pgbackrest_wal_archive_status == 0
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No valid archive range for stanza {{ $labels.stanza }} in repository {{ $labels.repo_key }}."
+          description: "The repository reports no usable boundaries for its archived segments. Point-in-time recovery from this repository is not possible in this state."
+
+      - alert: PgBackRestBackupError
+        expr: pgbackrest_backup_last_error_status == 1
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The last {{ $labels.backup_type }} backup of stanza {{ $labels.stanza }} recorded page checksum errors."
+          description: "The most recent backup of this type completed but flagged checksum errors in one or more pages. Verify the repository and run an integrity check on the source before relying on this backup."
+
+      # The exporter carries a full backup's age forward into the differential
+      # and incremental series when no newer one of that type exists, so the
+      # full series alone answers the question of whether a full backup is
+      # overdue.
+      - alert: PgBackRestFullBackupTooOld
+        expr: pgbackrest_backup_since_last_completion_seconds{backup_type="full"} > 172800
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No recent full backup for stanza {{ $labels.stanza }}."
+          description: "The last full backup is more than two days old. The restore chain lengthens with every incremental taken past this point, and so does the time a recovery will take."
+
+      - alert: PgBackRestIncrementalBackupTooOld
+        expr: pgbackrest_backup_since_last_completion_seconds{backup_type="incr"} > 21600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No recent incremental backup for stanza {{ $labels.stanza }}."
+          description: "The last incremental backup is more than six hours old. Recovery is still possible from the archived segments, but it will replay further."

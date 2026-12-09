@@ -1,0 +1,46 @@
+# Server-side connection pool.
+#
+# The pool turns connection exhaustion into queueing, which is the point of
+# having it, and also the reason saturation here is invisible from the database
+# side: the database sees a healthy, constant number of backends while clients
+# wait in front of the pool.
+groups:
+  - name: pgbouncer
+    rules:
+      - alert: PgBouncerDown
+        expr: pgbouncer_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The pool exporter on {{ $labels.instance }} cannot reach its pooler."
+          description: "The exporter is running but its administrative query to the pooler failed. Clients routed through this pooler are likely failing too."
+
+      - alert: PgBouncerClientsWaiting
+        expr: pgbouncer_pools_client_waiting_connections > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Clients are queueing at {{ $labels.instance }} for database {{ $labels.database }} as user {{ $labels.user }}."
+          description: "At least one client has been waiting for a server connection for five minutes. Either the pool is too small for the offered load or the backend is not returning connections."
+
+      # The oldest unserved client's wait is the measure that matches what an
+      # application actually experiences, as opposed to how many are queued.
+      - alert: PgBouncerClientWaitTooLong
+        expr: pgbouncer_pools_client_maxwait_seconds > 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "A client at {{ $labels.instance }} has waited too long for database {{ $labels.database }} as user {{ $labels.user }}."
+          description: "The oldest unserved client has been waiting more than five seconds. Applications are seeing this as latency against the database even though the database itself is not the bottleneck."
+
+      - alert: PgBouncerClientConnectionsNearLimit
+        expr: pgbouncer_used_clients / (pgbouncer_config_max_client_connections > 0) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Client connection use at {{ $labels.instance }} is near the pooler's limit."
+          description: "More than eighty percent of the pooler's client connection budget is in use. Past the limit the pooler refuses new clients outright, which looks to applications like the database being unreachable."

@@ -1,0 +1,26 @@
+# One PgBouncer pool placed in front of a single PostgreSQL node. Clients list every pool of the
+# site and let the driver choose the pool whose node is currently the primary.
+name: ${PROJECT}
+services:
+  pgbouncer:
+    image: ${IMAGE}
+    container_name: ${NODE}
+    hostname: ${NODE}
+    env_file: [ "${ENV_FILE}" ]
+    labels:
+      pgpoc.kind: pgbouncer
+      pgpoc.site: ${SITE}
+    mem_limit: ${MEM_LIMIT}
+    cpus: ${CPUS}
+    restart: unless-stopped
+    networks: [ site, mgmt, client ]
+    volumes:
+      - { type: volume, source: pki, target: /pki, read_only: true, volume: { subpath: "${NODE}" } }
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: pgbouncer } }
+volumes:
+  pki: { external: true, name: "${PREFIX}-pki" }
+  secrets: { external: true, name: "${PREFIX}-secrets" }
+networks:
+  site: { external: true, name: "${NET_SITE}" }
+  mgmt: { external: true, name: "${NET_MGMT}" }
+  client: { external: true, name: "${NET_CLIENT}" }

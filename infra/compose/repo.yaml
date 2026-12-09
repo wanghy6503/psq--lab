@@ -1,0 +1,45 @@
+# pgBackRest repository host of one site plus its metrics exporter, sharing the repository volume.
+name: ${PROJECT}
+services:
+  repo:
+    image: ${IMAGE}
+    container_name: ${NODE}
+    hostname: ${NODE}
+    command: [ "server" ]
+    env_file: [ "${ENV_FILE}" ]
+    labels:
+      pgpoc.kind: repo
+      pgpoc.site: ${SITE}
+    mem_limit: ${MEM_LIMIT}
+    cpus: ${CPUS}
+    restart: "no"
+    networks: [ site, wan, mgmt ]
+    volumes:
+      - { type: volume, source: repo, target: /var/lib/pgbackrest }
+      - { type: volume, source: pki, target: /pki, read_only: true, volume: { subpath: "${NODE}" } }
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: repo } }
+  exporter:
+    image: ${IMAGE}
+    container_name: pgbr-exporter-${SITE}
+    hostname: pgbr-exporter-${SITE}
+    command: [ "exporter" ]
+    env_file: [ "${ENV_FILE}" ]
+    labels:
+      pgpoc.kind: exporter
+      pgpoc.site: ${SITE}
+    mem_limit: 96m
+    cpus: 0.25
+    restart: unless-stopped
+    networks: [ mgmt ]
+    volumes:
+      - { type: volume, source: repo, target: /var/lib/pgbackrest, read_only: true }
+      - { type: volume, source: pki, target: /pki, read_only: true, volume: { subpath: "${NODE}" } }
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: repo } }
+volumes:
+  repo: { name: "${PREFIX}-${NODE}-data" }
+  pki: { external: true, name: "${PREFIX}-pki" }
+  secrets: { external: true, name: "${PREFIX}-secrets" }
+networks:
+  site: { external: true, name: "${NET_SITE}" }
+  wan: { external: true, name: "${NET_WAN}" }
+  mgmt: { external: true, name: "${NET_MGMT}" }

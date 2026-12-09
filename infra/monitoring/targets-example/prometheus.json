@@ -1,0 +1,6 @@
+[
+  {
+    "targets": ["prometheus:9090"],
+    "labels": { "site": "a", "cluster": "monitoring" }
+  }
+]

@@ -1,0 +1,7 @@
+out/
+build/
+!build/libs/poc-all.jar
+.gradle/
+.git/
+.idea/
+docs/

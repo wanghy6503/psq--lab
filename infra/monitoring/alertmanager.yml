@@ -1,0 +1,79 @@
+# Alertmanager for the ECIF PostgreSQL cluster.
+#
+# Nothing leaves this process. The only receiver is empty, so a firing alert is
+# routed, grouped, inhibited and then dropped. That is deliberate: this
+# deployment exists to prove that rules fire on the right conditions and stay
+# quiet otherwise, and sending notifications anywhere outside would make the
+# evidence depend on a third party. A production deployment adds receivers here
+# and changes nothing else.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: drop
+  group_by: [alertname, cluster]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Anything that stops writes or risks data gets grouped quickly so the
+    # record shows how fast the condition was recognised.
+    - matchers:
+        - severity = "critical"
+      receiver: drop
+      group_wait: 10s
+      group_interval: 2m
+      repeat_interval: 1h
+
+    - matchers:
+        - severity = "warning"
+      receiver: drop
+      group_wait: 1m
+      group_interval: 10m
+      repeat_interval: 12h
+
+inhibit_rules:
+  # An unreachable target produces no metrics, so every rule that reads its
+  # metrics goes quiet rather than firing. The ones that had already fired
+  # before the target went away would otherwise sit there as noise.
+  - source_matchers:
+      - alertname = "TargetDown"
+    target_matchers:
+      - severity =~ "critical|warning"
+    equal: [instance]
+
+  # With no leader the cluster is already not accepting writes; reporting that
+  # it also lacks a synchronous candidate adds nothing to the diagnosis.
+  - source_matchers:
+      - alertname = "PatroniNoLeader"
+    target_matchers:
+      - alertname = "PatroniNoSynchronousCandidate"
+    equal: [cluster]
+
+  # A leaderless configuration store is the cause, and the database nodes
+  # reporting that they cannot reach it are the symptom.
+  - source_matchers:
+      - alertname = "EtcdNoLeader"
+    target_matchers:
+      - alertname =~ "PatroniDcsUnreachable|PatroniClusterUnlocked|PatroniFailsafeModeActive"
+    equal: [site]
+
+  # When the exporter cannot read backup state, every other backup metric it
+  # serves is a stale cache rather than an observation.
+  - source_matchers:
+      - alertname = "PgBackRestExporterUnhealthy"
+    target_matchers:
+      - alertname =~ "PgBackRest.*"
+    equal: [instance]
+
+  # Within one alert, a critical instance of a condition supersedes a warning
+  # about the same object.
+  - source_matchers:
+      - severity = "critical"
+    target_matchers:
+      - severity = "warning"
+    equal: [alertname, cluster, instance]
+
+receivers:
+  - name: drop

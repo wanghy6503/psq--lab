@@ -1,0 +1,33 @@
+# Every library here must carry an allowed license (PostgreSQL, MIT, BSD, ISC, Apache-2.0, CC0);
+# the license gate fails the build when a resolved dependency, direct or transitive, does not.
+[versions]
+postgresql = "42.7.15"
+hikaricp = "7.1.0"
+jackson = "2.23.0"
+picocli = "4.7.7"
+hdrhistogram = "2.2.2"
+log4j = "2.26.1"
+flyway = "13.13.0"
+testng = "7.12.0"
+assertj = "3.27.7"
+shadow = "9.6.1"
+cyclonedx = "3.6.1"
+
+[libraries]
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+hikaricp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson-yaml = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml", version.ref = "jackson" }
+jackson-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson" }
+picocli = { module = "info.picocli:picocli", version.ref = "picocli" }
+hdrhistogram = { module = "org.hdrhistogram:HdrHistogram", version.ref = "hdrhistogram" }
+log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j" }
+log4j-slf4j2 = { module = "org.apache.logging.log4j:log4j-slf4j2-impl", version.ref = "log4j" }
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
+testng = { module = "org.testng:testng", version.ref = "testng" }
+assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }

@@ -1,0 +1,76 @@
+# License policy for every component this proof of concept selects.
+#
+# Class A  allowed without conditions.
+# Class B  platform exceptions that were explicitly accepted; each entry states the obligation.
+# Class C  forbidden; any selected component (service, PostgreSQL extension, Java dependency
+#          including transitive ones) resolving to one of these blocks the gate. A license that
+#          cannot be mapped to a known identifier also blocks the gate.
+# Operating-system packages inside base images are inventoried as class B and never block.
+
+classes:
+  A: [PostgreSQL, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0, PSF-2.0, CC0-1.0, Unicode-DFS-2016, Unicode-3.0]
+  C_patterns: ['GPL-', 'AGPL-', 'LGPL-', 'SSPL', 'BUSL', 'Commercial', 'Proprietary', 'Elastic-2.0']
+
+# Accepted exceptions: allowed only for the named component and only in the stated role.
+exceptions:
+  - component: Eclipse Temurin (OpenJDK runtime)
+    spdx: GPL-2.0-only WITH Classpath-exception-2.0
+    role: Java runtime of the control CLI
+    obligation: unmodified binary distribution; the Classpath exception covers linking of the CLI
+  - component: psycopg2 (python3-psycopg2)
+    spdx: LGPL-3.0-or-later
+    role: PostgreSQL driver loaded by Patroni in its own process
+    obligation: unmodified system package dynamically linked against the system libpq; no redistribution of modified copies
+  - component: Debian base system and PGDG runtime libraries
+    spdx: various (GPL, LGPL, BSD, MIT)
+    role: operating-system layer of every image
+    obligation: packages installed unmodified from Debian and PGDG repositories; source available upstream
+  - component: iproute2 and iptables (tools image)
+    spdx: GPL-2.0-only
+    role: fault injection by the test harness only; never part of a production image
+    obligation: unmodified system packages
+
+# Java licence names as published in Maven metadata, mapped to SPDX identifiers.
+java_license_aliases:
+  'The Apache Software License, Version 2.0': Apache-2.0
+  'Apache License, Version 2.0': Apache-2.0
+  'Apache License 2.0': Apache-2.0
+  'Apache 2.0': Apache-2.0
+  'Apache-2.0': Apache-2.0
+  'BSD-2-Clause': BSD-2-Clause
+  'BSD 2-Clause License': BSD-2-Clause
+  'The BSD 2-Clause License': BSD-2-Clause
+  'BSD-3-Clause': BSD-3-Clause
+  'MIT': MIT
+  'MIT License': MIT
+  'The MIT License': MIT
+  'CC0-1.0': CC0-1.0
+  'Public Domain, per Creative Commons CC0': CC0-1.0
+  'BSD-2-Clause OR CC0-1.0': BSD-2-Clause
+  'PostgreSQL': PostgreSQL
+
+# Selected components whose licence is confirmed from the licence file shipped in the actual artifact,
+# or from the tagged release source when the image ships none (distroless and vendor packages).
+# image: built or locked image; path: file inside it; expect: phrases that must all appear.
+components:
+  - { name: PostgreSQL, spdx: PostgreSQL, image: pg-node, path: /usr/share/doc/postgresql-18/copyright, expect: ['PostgreSQL Global Development Group', 'Permission to use, copy, modify, and distribute'] }
+  - { name: Patroni, spdx: MIT, image: pg-node, path: /usr/share/doc/patroni/copyright, expect: ['MIT', 'Permission is hereby granted'] }
+  - { name: python-etcd (Patroni etcd client), spdx: MIT, image: pg-node, path: /usr/share/doc/python3-etcd/copyright, expect: ['License: MIT', 'Permission is hereby granted'] }
+  - { name: pgBackRest, spdx: MIT, image: pg-node, path: /usr/share/doc/pgbackrest/copyright, expect: ['Permission is hereby granted'] }
+  - { name: pgaudit, spdx: PostgreSQL, image: pg-node, path: /usr/share/doc/postgresql-18-pgaudit/copyright, expect: ['Permission to use, copy, modify, and distribute'] }
+  - { name: credcheck, spdx: PostgreSQL, image: pg-node, path: /usr/share/doc/postgresql-18-credcheck/copyright, expect: ['Permission to use, copy, modify, and distribute'] }
+  - { name: tini, spdx: MIT, image: pg-node, path: /usr/share/doc/tini/copyright, expect: ['Permission is hereby granted'] }
+  - { name: PgBouncer, spdx: ISC, image: pgbouncer, path: /usr/share/doc/pgbouncer/copyright, expect: ['Permission to use, copy, modify, and'] }
+  - { name: pgbackrest_exporter, spdx: MIT, image: repo, path: /opt/pgbackrest_exporter/LICENSE, expect: ['MIT License', 'Permission is hereby granted'] }
+  - { name: etcd, spdx: Apache-2.0, image: etcd, url: 'https://raw.githubusercontent.com/etcd-io/etcd/v3.7.4/LICENSE', expect: ['Apache License', 'Version 2.0'] }
+  - { name: Prometheus, spdx: Apache-2.0, image: prometheus, path: /LICENSE, expect: ['Apache License', 'Version 2.0'] }
+  - { name: Alertmanager, spdx: Apache-2.0, image: alertmanager, url: 'https://raw.githubusercontent.com/prometheus/alertmanager/v0.35.1/LICENSE', expect: ['Apache License', 'Version 2.0'] }
+  - { name: postgres_exporter, spdx: Apache-2.0, image: postgres_exporter, url: 'https://raw.githubusercontent.com/prometheus-community/postgres_exporter/v0.21.1/LICENSE', expect: ['Apache License', 'Version 2.0'] }
+  - { name: Docker CLI (harness only), spdx: Apache-2.0, image: harness, url: 'https://raw.githubusercontent.com/docker/cli/v29.10.1/LICENSE', expect: ['Apache License', 'Version 2.0'] }
+  - { name: Docker Compose (harness only), spdx: Apache-2.0, image: harness, url: 'https://raw.githubusercontent.com/docker/compose/v5.8.1/LICENSE', expect: ['Apache License', 'Version 2.0'] }
+
+# Vulnerability handling: a HIGH or CRITICAL finding with a fixed version available must be fixed
+# (rebuild on a newer base) or listed in cve-waivers.yaml with a reason. Findings for which no fixed
+# version exists are reported as accepted residual risk of the distribution.
+vulnerabilities:
+  severities: [HIGH, CRITICAL]

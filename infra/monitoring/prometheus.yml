@@ -1,0 +1,97 @@
+# Prometheus server for the ECIF PostgreSQL cluster.
+#
+# The monitoring stack runs outside the cluster under test, so losing a whole
+# site must not take the observer with it.
+#
+# No job lists its targets inline. Every job reads a JSON file under
+# /etc/prometheus/targets, which the control node writes from the inventory.
+# The same file works for a three-node laptop topology and for a six-host
+# deployment; only the generated JSON differs.
+#
+# Every target entry in those files must carry two labels:
+#   site    - "a" or "b", the physical site the target belongs to
+#   cluster - the Patroni scope ("ecif-a", "ecif-b") or the etcd cluster name
+# Alerting rules group by "cluster", so a target without it is invisible to
+# the leader-count and synchronous-candidate rules.
+
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - file_sd_configs:
+        - files:
+            - /etc/prometheus/targets/alertmanager.json
+
+scrape_configs:
+  - job_name: prometheus
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/prometheus.json
+
+  - job_name: alertmanager
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/alertmanager.json
+
+  # Patroni serves its metrics from the same REST port as its control API,
+  # wrapped in TLS by the private CA. The endpoint is unauthenticated by
+  # design, so no credential is configured here; the CA is only used to verify
+  # the server identity. Supplying a client certificate is not required.
+  - job_name: patroni
+    scheme: https
+    metrics_path: /metrics
+    tls_config:
+      ca_file: /etc/prometheus/pki/ca.crt
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/patroni.json
+
+  # etcd publishes metrics and health on a dedicated listener that is separate
+  # from the mutually authenticated client port, so this scrape is plain HTTP
+  # and carries no client credential. The listener only exists when the node is
+  # started with an explicit metrics listen address.
+  - job_name: etcd
+    scheme: http
+    metrics_path: /metrics
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/etcd.json
+
+  # One exporter process probes every database. The discovered address is the
+  # database, not the exporter: relabelling moves it into the target query
+  # parameter and then into the instance label, and rewrites the scrape address
+  # to the exporter. Database credentials live in the exporter's auth module
+  # file, never in this configuration and never in a URL recorded here.
+  - job_name: postgres
+    metrics_path: /probe
+    params:
+      auth_module: [ecif]
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/postgres.json
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: pg-exporter:9187
+
+  # The backup exporter shells out to pgbackrest on a long internal cycle and
+  # serves the cached result, so scraping it often costs nothing but also gains
+  # nothing: backup alerts cannot be more timely than that internal cycle.
+  - job_name: pgbackrest
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/pgbackrest.json
+
+  - job_name: pgbouncer
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/pgbouncer.json

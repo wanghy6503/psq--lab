@@ -1,0 +1,58 @@
+# Monitoring plane, placed on the management network outside the clusters it observes.
+# Configuration files are copied into the config volumes by the control CLI before start-up.
+name: ${PROJECT}
+services:
+  prometheus:
+    image: ${PROMETHEUS_IMAGE}
+    container_name: prometheus
+    hostname: prometheus
+    command:
+      - --config.file=/etc/prometheus/config/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    labels: { pgpoc.kind: monitoring }
+    mem_limit: ${MEM_LIMIT}
+    cpus: ${CPUS}
+    restart: unless-stopped
+    networks: [ mgmt ]
+    volumes:
+      - { type: volume, source: config, target: /etc/prometheus/config, read_only: true, volume: { subpath: prometheus } }
+      - { type: volume, source: config, target: /etc/prometheus/targets, read_only: true, volume: { subpath: targets } }
+      - { type: volume, source: config, target: /etc/prometheus/rules, read_only: true, volume: { subpath: rules } }
+      - { type: volume, source: pki, target: /etc/prometheus/pki, read_only: true, volume: { subpath: prometheus } }
+      - { type: volume, source: tsdb, target: /prometheus }
+  alertmanager:
+    image: ${ALERTMANAGER_IMAGE}
+    container_name: alertmanager
+    hostname: alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    labels: { pgpoc.kind: monitoring }
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+    networks: [ mgmt ]
+    volumes:
+      - { type: volume, source: config, target: /etc/alertmanager, read_only: true, volume: { subpath: alertmanager } }
+  pg-exporter:
+    image: ${POSTGRES_EXPORTER_IMAGE}
+    container_name: pg-exporter
+    hostname: pg-exporter
+    command:
+      - --config.file=/etc/postgres_exporter/postgres_exporter.yml
+    labels: { pgpoc.kind: monitoring }
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+    networks: [ mgmt ]
+    volumes:
+      - { type: volume, source: config, target: /etc/postgres_exporter, read_only: true, volume: { subpath: pg-exporter } }
+      - { type: volume, source: pki, target: /pki, read_only: true, volume: { subpath: pg-exporter } }
+volumes:
+  config: { name: "${PREFIX}-monitoring-config" }
+  tsdb: { name: "${PREFIX}-prometheus-data" }
+  pki: { external: true, name: "${PREFIX}-pki" }
+networks:
+  mgmt: { external: true, name: "${NET_MGMT}" }

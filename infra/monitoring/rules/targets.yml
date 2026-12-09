@@ -1,0 +1,15 @@
+# Scrape reachability. This group has to stay first in severity terms: a target
+# that cannot be scraped produces no metrics at all, so most other rules in this
+# directory silently stop evaluating rather than firing. Alertmanager inhibits
+# the derived alerts for an instance while this one is firing for it.
+groups:
+  - name: targets
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Scrape target {{ $labels.instance }} in job {{ $labels.job }} is unreachable."
+          description: "Prometheus has failed to scrape this target for more than two minutes. Metrics from it are stale or absent, so alerts that depend on them cannot fire and are suppressed while this alert is active."

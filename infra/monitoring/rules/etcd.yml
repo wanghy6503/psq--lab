@@ -1,0 +1,65 @@
+# Distributed configuration store health.
+#
+# The health counters that etcd exposes only move when something actually asks
+# it for a health report, so a quiet cluster and a broken one look identical
+# through them. Leader presence is the signal that is always live, and it is
+# what these rules are built on.
+groups:
+  - name: etcd
+    rules:
+      - alert: EtcdNoLeader
+        expr: etcd_server_has_leader == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "etcd member {{ $labels.instance }} in cluster {{ $labels.cluster }} sees no leader."
+          description: "This member cannot see a leader, so it will reject reads and writes. Every database node that depends on this cluster will lose its lease if the condition persists."
+
+      # Repeated elections mean the members are reaching each other, but not
+      # reliably enough to hold a lease. That tends to show up as database
+      # leaders demoting themselves for no visible reason.
+      - alert: EtcdLeaderChangesFrequent
+        expr: increase(etcd_server_leader_changes_seen_total[15m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "etcd cluster {{ $labels.cluster }} is re-electing frequently, seen by {{ $labels.instance }}."
+          description: "More than three leader changes in fifteen minutes. Look for network loss or slow disks between the members before investigating the database layer."
+
+      - alert: EtcdProposalsFailing
+        expr: increase(etcd_server_proposals_failed_total[15m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "etcd member {{ $labels.instance }} in cluster {{ $labels.cluster }} is failing proposals."
+          description: "Proposals are being rejected, which usually accompanies a leaderless period or a member that cannot keep up with the log."
+
+      # Write-ahead log sync latency is the usual root cause behind unexplained
+      # lease loss, because a member that cannot sync in time cannot renew.
+      - alert: EtcdSlowDiskSync
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum by (cluster, instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "etcd member {{ $labels.instance }} in cluster {{ $labels.cluster }} has slow disk syncs."
+          description: "The 99th percentile write-ahead log sync is above half a second. Leases cannot be renewed reliably at this latency and spurious failovers become likely."
+
+      # The comparison against zero on the right-hand side removes members that
+      # report no quota, so an unset quota cannot produce a division that always
+      # looks exhausted.
+      - alert: EtcdBackendQuotaNearlyFull
+        expr: etcd_mvcc_db_total_size_in_bytes / (etcd_server_quota_backend_bytes > 0) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "etcd member {{ $labels.instance }} in cluster {{ $labels.cluster }} is near its storage quota."
+          description: "The backend database has passed eighty percent of its configured quota. On reaching the quota the cluster goes read-only, which takes the whole database tier down with it. Compact and defragment."

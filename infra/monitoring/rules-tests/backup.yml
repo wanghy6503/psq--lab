@@ -1,0 +1,203 @@
+rule_files:
+  - ../rules/backup.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Every rule in this group holds for longer than the exporter's own refresh
+  # cycle, so the quiet case has to run well past that to be meaningful.
+  - interval: 1m
+    name: a healthy backup repository raises nothing
+    input_series:
+      - series: 'pgbackrest_exporter_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif"}'
+        values: '1+0x40'
+      - series: 'pgbackrest_stanza_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif"}'
+        values: '0+0x40'
+      - series: 'pgbackrest_repo_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",repo_key="1",cipher="aes-256-cbc"}'
+        values: '0+0x40'
+      - series: 'pgbackrest_wal_archive_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",repo_key="1",database_id="1",pg_version="18",wal_max="",wal_min=""}'
+        values: '1+0x40'
+      - series: 'pgbackrest_backup_last_error_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="full",block_incr="y"}'
+        values: '0+0x40'
+      - series: 'pgbackrest_backup_since_last_completion_seconds{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="full",block_incr="y"}'
+        values: '7200+0x40'
+      - series: 'pgbackrest_backup_since_last_completion_seconds{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="incr",block_incr="y"}'
+        values: '1800+0x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: PgBackRestExporterUnhealthy
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: PgBackRestStanzaUnhealthy
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: PgBackRestRepoUnhealthy
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: PgBackRestWalArchiveInvalid
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: PgBackRestBackupError
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: PgBackRestFullBackupTooOld
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: PgBackRestIncrementalBackupTooOld
+        exp_alerts: []
+
+  - interval: 1m
+    name: the exporter cannot read backup state
+    input_series:
+      - series: 'pgbackrest_exporter_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif"}'
+        values: '0+0x25'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PgBackRestExporterUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: pgbackrest
+              instance: repo-a:9854
+              site: a
+              cluster: ecif-a
+              stanza: ecif
+            exp_annotations:
+              summary: "The backup exporter on repo-a:9854 cannot read backup state."
+              description: "The exporter is running but its call into the backup tool failed. Backup age and status in this group are stale while this lasts, so their silence means nothing."
+      - eval_time: 10m
+        alertname: PgBackRestExporterUnhealthy
+        exp_alerts: []
+
+  - interval: 1m
+    name: the stanza and one repository report problems
+    input_series:
+      - series: 'pgbackrest_stanza_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif"}'
+        values: '2+0x25'
+      - series: 'pgbackrest_repo_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",repo_key="2",cipher="aes-256-cbc"}'
+        values: '3+0x25'
+      - series: 'pgbackrest_repo_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",repo_key="1",cipher="aes-256-cbc"}'
+        values: '0+0x25'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PgBackRestStanzaUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: pgbackrest
+              instance: repo-a:9854
+              site: a
+              cluster: ecif-a
+              stanza: ecif
+            exp_annotations:
+              summary: "Backup stanza ecif on repo-a:9854 is not healthy."
+              description: "The stanza reports a non-zero status: missing data, no valid backup, or a mismatch between repositories. Recovery from this stanza cannot be assumed to work until the cause is identified."
+      - eval_time: 20m
+        alertname: PgBackRestRepoUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: pgbackrest
+              instance: repo-a:9854
+              site: a
+              cluster: ecif-a
+              stanza: ecif
+              repo_key: "2"
+              cipher: aes-256-cbc
+            exp_annotations:
+              summary: "Backup repository 2 for stanza ecif is not healthy."
+              description: "One of the two repositories reports a problem. The second copy exists so that this is recoverable, which it stops being if the other one degrades too."
+
+  - interval: 1m
+    name: the repository reports no usable archive range
+    input_series:
+      - series: 'pgbackrest_wal_archive_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",repo_key="1",database_id="1",pg_version="18",wal_max="",wal_min=""}'
+        values: '0+0x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: PgBackRestWalArchiveInvalid
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: pgbackrest
+              instance: repo-a:9854
+              site: a
+              cluster: ecif-a
+              stanza: ecif
+              repo_key: "1"
+              database_id: "1"
+              pg_version: "18"
+            # The exporter declares wal_max and wal_min but leaves them empty
+            # unless started in its verbose archive mode, and a label with an
+            # empty value does not exist as far as matching is concerned.
+            exp_annotations:
+              summary: "No valid archive range for stanza ecif in repository 1."
+              description: "The repository reports no usable boundaries for its archived segments. Point-in-time recovery from this repository is not possible in this state."
+      - eval_time: 20m
+        alertname: PgBackRestWalArchiveInvalid
+        exp_alerts: []
+
+  - interval: 1m
+    name: the last backup recorded page checksum errors
+    input_series:
+      - series: 'pgbackrest_backup_last_error_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="full",block_incr="y"}'
+        values: '1+0x25'
+      - series: 'pgbackrest_backup_last_error_status{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="incr",block_incr="y"}'
+        values: '0+0x25'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PgBackRestBackupError
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: pgbackrest
+              instance: repo-a:9854
+              site: a
+              cluster: ecif-a
+              stanza: ecif
+              backup_type: full
+              block_incr: "y"
+            exp_annotations:
+              summary: "The last full backup of stanza ecif recorded page checksum errors."
+              description: "The most recent backup of this type completed but flagged checksum errors in one or more pages. Verify the repository and run an integrity check on the source before relying on this backup."
+
+  - interval: 1m
+    name: backups stop being taken
+    input_series:
+      - series: 'pgbackrest_backup_since_last_completion_seconds{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="full",block_incr="y"}'
+        values: '200000+0x40'
+      - series: 'pgbackrest_backup_since_last_completion_seconds{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="incr",block_incr="y"}'
+        values: '30000+0x40'
+      - series: 'pgbackrest_backup_since_last_completion_seconds{job="pgbackrest",instance="repo-a:9854",site="a",cluster="ecif-a",stanza="ecif",backup_type="diff",block_incr="y"}'
+        values: '200000+0x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: PgBackRestFullBackupTooOld
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: pgbackrest
+              instance: repo-a:9854
+              site: a
+              cluster: ecif-a
+              stanza: ecif
+              backup_type: full
+              block_incr: "y"
+            exp_annotations:
+              summary: "No recent full backup for stanza ecif."
+              description: "The last full backup is more than two days old. The restore chain lengthens with every incremental taken past this point, and so does the time a recovery will take."
+      - eval_time: 35m
+        alertname: PgBackRestIncrementalBackupTooOld
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: pgbackrest
+              instance: repo-a:9854
+              site: a
+              cluster: ecif-a
+              stanza: ecif
+              backup_type: incr
+              block_incr: "y"
+            exp_annotations:
+              summary: "No recent incremental backup for stanza ecif."
+              description: "The last incremental backup is more than six hours old. Recovery is still possible from the archived segments, but it will replay further."

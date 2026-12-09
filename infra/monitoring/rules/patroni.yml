@@ -1,0 +1,143 @@
+# Cluster-management state, read from the Patroni REST metrics endpoint.
+#
+# Patroni labels every metric it emits with exactly two labels of its own,
+# "scope" and "name"; the "site" and "cluster" labels come from the target list.
+# Role is not a label - each role is its own gauge that is 1 or 0 - so counting
+# leaders means summing several metric names at once. The selectors below match
+# on the metric name so that a Patroni release which drops one of the names
+# degrades the count instead of making the rule silently return no data.
+groups:
+  - name: patroni
+    rules:
+      # A normal cluster has exactly one node acting as leader: a primary in the
+      # writing site, a standby leader in the replicating site.
+      - alert: PatroniNoLeader
+        expr: sum by (cluster) ({__name__=~"patroni_primary|patroni_standby_leader"}) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cluster {{ $labels.cluster }} has no leader."
+          description: "No node reports itself as primary or as standby leader. Writes to this cluster cannot succeed until a leader is elected."
+
+      # Two nodes claiming leadership at once is the failure this architecture
+      # is built to prevent, so it is reported immediately rather than after a
+      # grace period.
+      - alert: PatroniMultipleLeaders
+        expr: sum by (cluster) ({__name__=~"patroni_primary|patroni_standby_leader"}) > 1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cluster {{ $labels.cluster }} reports more than one leader."
+          description: "More than one node claims to be primary or standby leader at the same time. Treat this as a split brain: stop client traffic and establish which node holds the valid lease before anything else."
+
+      - alert: PatroniClusterUnlocked
+        expr: max by (cluster) (patroni_cluster_unlocked) == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cluster {{ $labels.cluster }} holds no valid leader lease."
+          description: "The leader key is absent or expired in the distributed configuration store. No node is authorised to accept writes while this is true."
+
+      # Synchronous replication runs in strict quorum mode, so the cluster is
+      # expected to refuse writes rather than quietly fall back to asynchronous
+      # commit. Losing the last eligible candidate is therefore an availability
+      # outage that must be visible before anyone goes looking for slow commits.
+      # Only clusters that actually hold a primary are checked, because a
+      # replicating site has no synchronous candidates of its own.
+      - alert: PatroniNoSynchronousCandidate
+        expr: |
+          (sum by (cluster) ({__name__=~"patroni_sync_standby|patroni_quorum_standby"}) < 1)
+          and on (cluster)
+          (sum by (cluster) (patroni_primary) == 1)
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cluster {{ $labels.cluster }} has no eligible synchronous candidate."
+          description: "Strict quorum synchronous mode is configured, so the primary will block every commit that needs an acknowledgement instead of degrading durability. Restore a replica before expecting writes to complete."
+
+      # The value is the time of the last successful read from the distributed
+      # configuration store, in whole seconds, and is zero when the node has
+      # never reached it. Whole-second resolution puts a floor under any useful
+      # threshold.
+      - alert: PatroniDcsUnreachable
+        expr: time() - patroni_dcs_last_seen > 30
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node {{ $labels.name }} in cluster {{ $labels.cluster }} cannot reach the configuration store."
+          description: "This node has not completed a read from the distributed configuration store recently. If it is the leader it will demote itself once its lease expires, unless failsafe mode is in effect."
+
+      # Failsafe mode keeps a primary writable when the configuration store is
+      # unreachable but every known member can still be contacted directly. That
+      # is a deliberate trade of safety margin for availability, so its activation
+      # is always worth a human look even though it is not itself a fault.
+      - alert: PatroniFailsafeModeActive
+        expr: patroni_failsafe_mode_is_active == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Failsafe mode is active on {{ $labels.name }} in cluster {{ $labels.cluster }}."
+          description: "The node is retaining its role without a usable configuration store because it can still reach every known member directly. Restore the configuration store before any further topology change."
+
+      # A timeline increment is the durable record that a promotion happened.
+      # It fires on recovery as well as on failure, which is the point: an
+      # unexplained promotion is as interesting as a known one.
+      - alert: PatroniTimelineChanged
+        expr: changes(patroni_postgres_timeline[10m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Timeline advanced on {{ $labels.name }} in cluster {{ $labels.cluster }}."
+          description: "A promotion occurred within the last ten minutes. Confirm it was intended, and that the previous leader was fenced before the new one started accepting writes."
+
+      - alert: PatroniPostgresNotRunning
+        expr: patroni_postgres_running == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is not running on {{ $labels.name }} in cluster {{ $labels.cluster }}."
+          description: "Patroni can be reached but reports that its managed PostgreSQL instance is not running."
+
+      - alert: PatroniPendingRestart
+        expr: patroni_pending_restart == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Node {{ $labels.name }} in cluster {{ $labels.cluster }} is waiting for a restart."
+          description: "A configuration change that only takes effect on restart has been applied but not activated. The running configuration and the intended one differ until the node is restarted in a maintenance window."
+
+      - alert: PatroniPaused
+        expr: patroni_is_paused == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cluster management is paused on {{ $labels.name }} in cluster {{ $labels.cluster }}."
+          description: "Automatic failover and role management are disabled. If this is not an ongoing maintenance window, the cluster is unprotected."
+
+      # Byte lag computed from the leader's write position against each replica's
+      # replay position. Replicas are selected explicitly because the leader
+      # reports a replay position of zero, which would otherwise look like
+      # unbounded lag on the leader itself.
+      - alert: PatroniReplicationLagBytes
+        expr: |
+          (
+            max by (cluster) (patroni_xlog_location)
+            - on (cluster) group_right ()
+            (patroni_xlog_replayed_location and on (cluster, name) patroni_replica == 1)
+          ) > 268435456
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Replica {{ $labels.name }} in cluster {{ $labels.cluster }} is far behind its leader."
+          description: "The replay position of this replica trails the leader's write position by more than 256 MiB. A replica this far behind is unlikely to be a useful failover candidate and may be holding write-ahead log segments on the leader."

@@ -1,0 +1,6 @@
+[
+  {
+    "targets": ["alertmanager:9093"],
+    "labels": { "site": "a", "cluster": "monitoring" }
+  }
+]

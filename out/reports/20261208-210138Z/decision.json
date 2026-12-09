@@ -1,0 +1,794 @@
+{
+  "generated" : "2026-12-08T21:01:38.349864534Z",
+  "decision" : "INCONCLUSIVE",
+  "reason" : "沒有硬性安全反例，但仍有 23 項未完成或證據等級不足，因此不得給出 GO。",
+  "counts" : {
+    "scenarios" : {
+      "PASS" : 47,
+      "FAIL" : 0,
+      "BLOCKED" : 1,
+      "INCONCLUSIVE" : 0,
+      "SKIPPED" : 0,
+      "NOT_RUN" : 0,
+      "NOT_IMPLEMENTED" : 19
+    },
+    "requirements" : {
+      "FAIL" : 0,
+      "INCOMPLETE" : 12,
+      "PENDING_HOST" : 2,
+      "LAB_VERIFIED" : 6
+    },
+    "recorded_results" : 153
+  },
+  "hard_failures" : [ ],
+  "blocking" : [ {
+    "kind" : "awaiting_host",
+    "id" : "HA-03",
+    "detail" : "以 LAB 等級通過，結論需要 HOST 等級證據"
+  }, {
+    "kind" : "awaiting_host",
+    "id" : "DAT-03",
+    "detail" : "以 LAB 等級通過，結論需要 HOST 等級證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "CLI-02",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "POOL-01",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "awaiting_host",
+    "id" : "HA-09",
+    "detail" : "以 LAB 等級通過，結論需要 HOST 等級證據"
+  }, {
+    "kind" : "scenario_blocked",
+    "id" : "NET-01",
+    "detail" : "no watchdog device on this Docker engine; fencing of an isolated primary can only be demonstrated on hosts with a watchdog (inventory evidence grade HOST)"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "NET-07",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "RES-01",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "DR-05",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "DR-08",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "REC-04",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "ENC-01",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "BKP-01",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "ENC-02",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "OPS-01",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "OPS-02",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "UPG-01",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "VER-08",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "PERF-02",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "SOAK-mini",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "SEC-05",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "PORT-01",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  }, {
+    "kind" : "not_implemented",
+    "id" : "PORT-02",
+    "detail" : "catalog 已列入但尚未實作，缺證據"
+  } ],
+  "requirements" : [ {
+    "id" : "F1",
+    "name" : "Oracle 14 表 359 欄轉換",
+    "state" : "LAB_VERIFIED",
+    "state_label" : "LAB 已驗證",
+    "notes" : [ ],
+    "scenarios" : [ {
+      "id" : "SCH-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 7,
+      "result" : "out/runs/20261208-195933-local-min/SCH-01/result.json"
+    }, {
+      "id" : "SCH-02",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/SCH-02/result.json"
+    }, {
+      "id" : "SCH-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 4,
+      "result" : "out/runs/20261208-195933-local-min/SCH-03/result.json"
+    }, {
+      "id" : "SCH-06",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 4,
+      "result" : "out/runs/20261208-195933-local-min/SCH-06/result.json"
+    } ]
+  }, {
+    "id" : "F2",
+    "name" : "動態屬性 CRUD、反查、空值語意、非法輸入",
+    "state" : "LAB_VERIFIED",
+    "state_label" : "LAB 已驗證",
+    "notes" : [ ],
+    "scenarios" : [ {
+      "id" : "JBN-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/JBN-01/result.json"
+    }, {
+      "id" : "JBN-04",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/JBN-04/result.json"
+    }, {
+      "id" : "JBN-07",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 5,
+      "result" : "out/runs/20261208-195933-local-min/JBN-07/result.json"
+    }, {
+      "id" : "JBN-09",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/JBN-09/result.json"
+    }, {
+      "id" : "JBN-11",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/JBN-11/result.json"
+    }, {
+      "id" : "JBN-15",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 4,
+      "result" : "out/runs/20261208-195933-local-min/JBN-15/result.json"
+    } ]
+  }, {
+    "id" : "F3",
+    "name" : "索引、模型比較、中文排序／罕字／外字",
+    "state" : "LAB_VERIFIED",
+    "state_label" : "LAB 已驗證",
+    "notes" : [ ],
+    "scenarios" : [ {
+      "id" : "IDX-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 4,
+      "result" : "out/runs/20261208-195933-local-min/IDX-01/result.json"
+    }, {
+      "id" : "IDX-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/IDX-03/result.json"
+    }, {
+      "id" : "MDL-02",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/MDL-02/result.json"
+    }, {
+      "id" : "I18N-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/I18N-01/result.json"
+    } ]
+  }, {
+    "id" : "F4",
+    "name" : "原子性、冪等、UNKNOWN 交易、同戶併發",
+    "state" : "LAB_VERIFIED",
+    "state_label" : "LAB 已驗證",
+    "notes" : [ ],
+    "scenarios" : [ {
+      "id" : "JBN-12",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 5,
+      "result" : "out/runs/20261208-195933-local-min/JBN-12/result.json"
+    }, {
+      "id" : "TXN-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/TXN-01/result.json"
+    }, {
+      "id" : "TXN-02",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/TXN-02/result.json"
+    }, {
+      "id" : "TXN-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/TXN-03/result.json"
+    } ]
+  }, {
+    "id" : "F5",
+    "name" : "歷史資料分割與保留",
+    "state" : "LAB_VERIFIED",
+    "state_label" : "LAB 已驗證",
+    "notes" : [ ],
+    "scenarios" : [ {
+      "id" : "PART-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-195933-local-min/PART-01/result.json"
+    } ]
+  }, {
+    "id" : "F6",
+    "name" : "可重現資料、全量核對、基準重置",
+    "state" : "PENDING_HOST",
+    "state_label" : "機制已驗證、待 HOST",
+    "notes" : [ "DAT-03 以 LAB 等級通過，但其結論需要 HOST 等級證據，須於獨立機器重測" ],
+    "scenarios" : [ {
+      "id" : "DAT-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-195933-local-min/DAT-01/result.json"
+    }, {
+      "id" : "DAT-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : true,
+      "attempts" : 4,
+      "result" : "out/runs/20261208-195933-local-min/DAT-03/result.json"
+    }, {
+      "id" : "DAT-08",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 4,
+      "result" : "out/runs/20261208-195933-local-min/DAT-08/result.json"
+    } ]
+  }, {
+    "id" : "N1",
+    "name" : "站內自動 failover、RPO=0、RTO、舊主重回",
+    "state" : "PENDING_HOST",
+    "state_label" : "機制已驗證、待 HOST",
+    "notes" : [ "HA-03 以 LAB 等級通過，但其結論需要 HOST 等級證據，須於獨立機器重測", "HA-09 以 LAB 等級通過，但其結論需要 HOST 等級證據，須於獨立機器重測" ],
+    "scenarios" : [ {
+      "id" : "HA-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : true,
+      "attempts" : 7,
+      "result" : "out/runs/20261208-200523-local-min/HA-03/result.json"
+    }, {
+      "id" : "HA-05",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-200732-local-min/HA-05/result.json"
+    }, {
+      "id" : "HA-06",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-200917-local-min/HA-06/result.json"
+    }, {
+      "id" : "HA-09",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : true,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-201155-local-min/HA-09/result.json"
+    } ]
+  }, {
+    "id" : "N2",
+    "name" : "DCS 失效與分割下的寫入安全",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "NET-01 判定 BLOCKED：no watchdog device on this Docker engine; fencing of an isolated primary can only be demonstrated on hosts with a watchdog (inventory evidence grade HOST)", "NET-07 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "NET-01",
+      "status" : "BLOCKED",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-202136-local-min/NET-01/result.json"
+    }, {
+      "id" : "NET-04",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-202157-local-min/NET-04/result.json"
+    }, {
+      "id" : "NET-05",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-202450-local-min/NET-05/result.json"
+    }, {
+      "id" : "NET-07",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N3",
+    "name" : "異地備援、受控接管、回切",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "DR-05 catalog 已列入但尚未實作，無證據", "DR-08 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "DR-02",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-203312-local-min/DR-02/result.json"
+    }, {
+      "id" : "DR-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-203436-local-min/DR-03/result.json"
+    }, {
+      "id" : "DR-05",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "DR-08",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N4",
+    "name" : "還原、PITR、損壞負測、備份加密、替代工具",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "REC-04 catalog 已列入但尚未實作，無證據", "ENC-01 catalog 已列入但尚未實作，無證據", "BKP-01 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "REC-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 6,
+      "result" : "out/runs/20261208-210003-local-min/REC-01/result.json"
+    }, {
+      "id" : "REC-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-194123-local-min/REC-03/result.json"
+    }, {
+      "id" : "REC-04",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "ENC-01",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "BKP-01",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N5",
+    "name" : "連線選主、pool 復原、讀己之寫、連線池、連線耗盡",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "CLI-02 catalog 已列入但尚未實作，無證據", "POOL-01 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "CLI-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-201540-local-min/CLI-01/result.json"
+    }, {
+      "id" : "CLI-02",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "CLI-06",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-201625-local-min/CLI-06/result.json"
+    }, {
+      "id" : "POOL-01",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "RES-04",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-201815-local-min/RES-04/result.json"
+    } ]
+  }, {
+    "id" : "N6",
+    "name" : "安全：TLS、最小權限、機密不外洩、稽核、密碼政策",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "SEC-05 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "SEC-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 9,
+      "result" : "out/runs/20261208-192414-local-min/SEC-01/result.json"
+    }, {
+      "id" : "SEC-02",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 4,
+      "result" : "out/runs/20261208-195933-local-min/SEC-02/result.json"
+    }, {
+      "id" : "AUD-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 1,
+      "result" : "out/runs/20261208-192710-local-min/AUD-01/result.json"
+    }, {
+      "id" : "PWD-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 1,
+      "result" : "out/runs/20261208-192634-local-min/PWD-01/result.json"
+    }, {
+      "id" : "SEC-05",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N7",
+    "name" : "靜態加密（社群版無 TDE）",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "ENC-02 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "ENC-02",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N8",
+    "name" : "指標與告警",
+    "state" : "LAB_VERIFIED",
+    "state_label" : "LAB 已驗證",
+    "notes" : [ ],
+    "scenarios" : [ {
+      "id" : "OBS-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 7,
+      "result" : "out/runs/20261208-210003-local-min/OBS-01/result.json"
+    }, {
+      "id" : "ALR-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-202740-local-min/ALR-01/result.json"
+    } ]
+  }, {
+    "id" : "N9",
+    "name" : "維運：滾動重啟／switchover、小版本升級、參數變更",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "OPS-01 catalog 已列入但尚未實作，無證據", "OPS-02 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "OPS-01",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "OPS-02",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "OPS-03",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 1,
+      "result" : "out/runs/20261208-193259-local-min/OPS-03/result.json"
+    } ]
+  }, {
+    "id" : "N10",
+    "name" : "大版本升級",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "UPG-01 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "UPG-01",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N11",
+    "name" : "資源耗盡與完整性巡檢",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "RES-01 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "RES-01",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "RES-05",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-201846-local-min/RES-05/result.json"
+    }, {
+      "id" : "INT-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-193844-local-min/INT-01/result.json"
+    } ]
+  }, {
+    "id" : "N12",
+    "name" : "效能代價與穩定性",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "PERF-02 catalog 已列入但尚未實作，無證據", "SOAK-mini catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "PERF-02",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "SOAK-mini",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N13",
+    "name" : "可攜、可重複",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "PORT-01 catalog 已列入但尚未實作，無證據", "PORT-02 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "PORT-01",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    }, {
+      "id" : "PORT-02",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "HOST",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  }, {
+    "id" : "N14",
+    "name" : "授權、供應鏈、PG19 相容",
+    "state" : "INCOMPLETE",
+    "state_label" : "未完成",
+    "notes" : [ "VER-08 catalog 已列入但尚未實作，無證據" ],
+    "scenarios" : [ {
+      "id" : "VER-01",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-195506-local-min/VER-01/result.json"
+    }, {
+      "id" : "VER-04",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 2,
+      "result" : "out/runs/20261208-195506-local-min/VER-04/result.json"
+    }, {
+      "id" : "VER-07",
+      "status" : "PASS",
+      "evidence_grade" : "LAB",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 3,
+      "result" : "out/runs/20261208-210003-local-min/VER-07/result.json"
+    }, {
+      "id" : "VER-08",
+      "status" : "NOT_IMPLEMENTED",
+      "evidence_grade" : "",
+      "max_evidence_grade" : "LAB",
+      "awaiting_host" : false,
+      "attempts" : 0,
+      "result" : ""
+    } ]
+  } ]
+}

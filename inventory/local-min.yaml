@@ -1,0 +1,43 @@
+# Minimal laboratory topology on one Docker engine (Docker Desktop / WSL2 sized at 6 vCPU, 12 GB).
+# Site A carries writes with three PostgreSQL nodes in quorum-synchronous mode and three etcd
+# members. Site B is the disaster-recovery standby cluster with two PostgreSQL nodes, so it can
+# still satisfy strict synchronous replication after a takeover, and a single etcd member.
+# Results from this inventory are graded LAB and cannot support host-level HA or capacity claims.
+name: local-min
+evidence_grade: LAB
+prefix: pgpoc
+stanza: ecif
+track: pg18
+# Free engine memory required before a cluster or suite is started.
+min_free_memory_mb: 5000
+
+sites:
+  a:
+    role: primary
+    scope: ecif-a
+  b:
+    role: standby
+    scope: ecif-b
+    replicate_from: a
+
+kinds:
+  pg:         { memory_mb: 768, cpus: 1.0 }
+  etcd:       { memory_mb: 160, cpus: 0.5 }
+  repo:       { memory_mb: 256, cpus: 0.5 }
+  pgbouncer:  { memory_mb: 96,  cpus: 0.25 }
+  monitoring: { memory_mb: 384, cpus: 0.5 }
+
+nodes:
+  - { name: etcd-a1, kind: etcd, site: a }
+  - { name: etcd-a2, kind: etcd, site: a }
+  - { name: etcd-a3, kind: etcd, site: a }
+  - { name: pg-a1,   kind: pg,   site: a }
+  - { name: pg-a2,   kind: pg,   site: a }
+  - { name: pg-a3,   kind: pg,   site: a }
+  - { name: repo-a,  kind: repo, site: a }
+  - { name: etcd-b1, kind: etcd, site: b }
+  - { name: pg-b1,   kind: pg,   site: b }
+  - { name: pg-b2,   kind: pg,   site: b }
+
+monitoring:
+  enabled: true

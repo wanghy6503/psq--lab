@@ -1,0 +1,217 @@
+rule_files:
+  - ../rules/postgres.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    name: a healthy database raises nothing
+    input_series:
+      - series: 'pg_up{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '1+0x24'
+      - series: 'pg_replication_lag_seconds{job="postgres",instance="pg-a2:5432",site="a",cluster="ecif-a"}'
+        values: '0+0x24'
+      - series: 'pg_stat_archiver_failed_count{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '3+0x24'
+      - series: 'pg_stat_archiver_last_archive_age{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '45+0x24'
+      - series: 'pg_stat_database_numbackends{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",datid="16384",datname="ecif"}'
+        values: '50+0x24'
+      - series: 'pg_stat_database_numbackends{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",datid="5",datname="postgres"}'
+        values: '5+0x24'
+      - series: 'pg_settings_max_connections{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '200+0x24'
+      - series: 'pg_replication_slots_active{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",slot_name="site_b",slot_type="physical"}'
+        values: '1+0x24'
+      - series: 'pg_replication_slots_safe_wal_size_bytes{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",slot_name="site_b",slot_type="physical"}'
+        values: '8589934592+0x24'
+      - series: 'pg_wal_size_bytes{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '2147483648+0x24'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PostgresProbeFailed
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PostgresReplicationLagSeconds
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PostgresWalArchiveFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PostgresWalArchiveStalled
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PostgresConnectionsNearLimit
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PostgresReplicationSlotInactive
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PostgresReplicationSlotWalAtRisk
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PostgresWalDirectoryLarge
+        exp_alerts: []
+
+  - interval: 1m
+    name: the exporter reaches the address but cannot query the database
+    input_series:
+      - series: 'pg_up{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '1 1 0 0 0 0 0 0'
+      - series: 'pg_up{job="postgres",instance="pg-a2:5432",site="a",cluster="ecif-a"}'
+        values: '1+0x7'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PostgresProbeFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: postgres
+              instance: pg-a1:5432
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "The exporter cannot query PostgreSQL at pg-a1:5432."
+              description: "The exporter reached this database address but could not complete a query. The instance may be down, refusing connections, or rejecting the monitoring credential."
+
+  - interval: 1m
+    name: a replica falls behind in replay time
+    input_series:
+      - series: 'pg_replication_lag_seconds{job="postgres",instance="pg-a2:5432",site="a",cluster="ecif-a"}'
+        values: '180+0x15'
+      - series: 'pg_replication_lag_seconds{job="postgres",instance="pg-a3:5432",site="a",cluster="ecif-a"}'
+        values: '1+0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PostgresReplicationLagSeconds
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: postgres
+              instance: pg-a2:5432
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Replica pg-a2:5432 in cluster ecif-a is lagging in time."
+              description: "This replica is more than a minute behind in replay. Reads served from it are stale by at least that much, and it is a poor failover candidate while the condition lasts."
+
+  - interval: 1m
+    name: archive attempts start failing and then stop happening
+    input_series:
+      - series: 'pg_stat_archiver_failed_count{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '0+1x20'
+      - series: 'pg_stat_archiver_last_archive_age{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '1200+0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: PostgresWalArchiveFailing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: postgres
+              instance: pg-a1:5432
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Write-ahead log archiving is failing on pg-a1:5432."
+              description: "At least one archive attempt has failed in the last fifteen minutes. Segments accumulate locally while this lasts, and the recoverable window stops advancing."
+      - eval_time: 15m
+        alertname: PostgresWalArchiveStalled
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: postgres
+              instance: pg-a1:5432
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "No write-ahead log segment has been archived recently on pg-a1:5432."
+              description: "The last successful archive is more than fifteen minutes old. Either the database is idle or the archive command is stuck; both look the same here, so confirm which before standing down."
+
+  - interval: 1m
+    name: connection use approaches the configured limit
+    input_series:
+      - series: 'pg_stat_database_numbackends{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",datid="16384",datname="ecif"}'
+        values: '80+0x15'
+      - series: 'pg_stat_database_numbackends{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",datid="5",datname="postgres"}'
+        values: '5+0x15'
+      - series: 'pg_settings_max_connections{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '100+0x15'
+      - series: 'pg_stat_database_numbackends{job="postgres",instance="pg-a2:5432",site="a",cluster="ecif-a",datid="16384",datname="ecif"}'
+        values: '20+0x15'
+      - series: 'pg_settings_max_connections{job="postgres",instance="pg-a2:5432",site="a",cluster="ecif-a"}'
+        values: '100+0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PostgresConnectionsNearLimit
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: pg-a1:5432
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "Connection use on pg-a1:5432 is near the configured limit."
+              description: "More than eighty percent of the connection budget is in use. Once the limit is reached, new connections are refused and the reserved administrative slots become the only way in."
+
+  - interval: 1m
+    name: a replication slot loses its consumer and its safety margin
+    input_series:
+      - series: 'pg_replication_slots_active{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",slot_name="site_b",slot_type="physical"}'
+        values: '0+0x24'
+      - series: 'pg_replication_slots_safe_wal_size_bytes{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",slot_name="site_b",slot_type="physical"}'
+        values: '536870912+0x24'
+      - series: 'pg_replication_slots_active{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",slot_name="pg_a2",slot_type="physical"}'
+        values: '1+0x24'
+      - series: 'pg_replication_slots_safe_wal_size_bytes{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a",slot_name="pg_a2",slot_type="physical"}'
+        values: '8589934592+0x24'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PostgresReplicationSlotInactive
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: postgres
+              instance: pg-a1:5432
+              site: a
+              cluster: ecif-a
+              slot_name: site_b
+              slot_type: physical
+            exp_annotations:
+              summary: "Replication slot site_b on pg-a1:5432 has no consumer."
+              description: "The slot exists but nothing is reading from it. It will retain write-ahead log segments on this instance until a consumer returns or the slot is dropped."
+      - eval_time: 20m
+        alertname: PostgresReplicationSlotWalAtRisk
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: postgres
+              instance: pg-a1:5432
+              site: a
+              cluster: ecif-a
+              slot_name: site_b
+              slot_type: physical
+            exp_annotations:
+              summary: "Replication slot site_b on pg-a1:5432 is close to losing its segments."
+              description: "Less than a gibibyte of margin remains before the segments this slot still needs become eligible for removal. If that happens the consumer has to be rebuilt from a fresh copy."
+
+  - interval: 1m
+    name: the write-ahead log directory grows past its budget
+    input_series:
+      - series: 'pg_wal_size_bytes{job="postgres",instance="pg-a1:5432",site="a",cluster="ecif-a"}'
+        values: '21474836480+0x24'
+      - series: 'pg_wal_size_bytes{job="postgres",instance="pg-a2:5432",site="a",cluster="ecif-a"}'
+        values: '1073741824+0x24'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: PostgresWalDirectoryLarge
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: postgres
+              instance: pg-a1:5432
+              site: a
+              cluster: ecif-a
+            exp_annotations:
+              summary: "The write-ahead log directory on pg-a1:5432 has grown large."
+              description: "The directory holds more than fifteen gibibytes. Growth like this follows a stalled archive command or a slot with no consumer; find which before the volume fills."

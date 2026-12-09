@@ -1,0 +1,34 @@
+# One PostgreSQL node (PostgreSQL + Patroni + pgBackRest). Each node is its own compose project so
+# the same file deploys a node on a laptop engine or on a dedicated host. All deployment-specific
+# values come from the per-node env file produced by the control CLI from the inventory.
+name: ${PROJECT}
+services:
+  node:
+    image: ${IMAGE}
+    container_name: ${NODE}
+    hostname: ${NODE}
+    env_file: [ "${ENV_FILE}" ]
+    labels:
+      pgpoc.kind: pg
+      pgpoc.site: ${SITE}
+    mem_limit: ${MEM_LIMIT}
+    cpus: ${CPUS}
+    shm_size: 256m
+    stop_grace_period: 60s
+    # Restarts are left to the operator or the test harness, so a crashed former primary
+    # rejoins only when a scenario decides it should.
+    restart: "no"
+    networks: [ site, wan, mgmt, client ]
+    volumes:
+      - { type: volume, source: data, target: /var/lib/postgresql/data }
+      - { type: volume, source: pki, target: /pki, read_only: true, volume: { subpath: "${NODE}" } }
+      - { type: volume, source: secrets, target: /secrets, read_only: true, volume: { subpath: pg } }
+volumes:
+  data: { name: "${PREFIX}-${NODE}-data" }
+  pki: { external: true, name: "${PREFIX}-pki" }
+  secrets: { external: true, name: "${PREFIX}-secrets" }
+networks:
+  site: { external: true, name: "${NET_SITE}" }
+  wan: { external: true, name: "${NET_WAN}" }
+  mgmt: { external: true, name: "${NET_MGMT}" }
+  client: { external: true, name: "${NET_CLIENT}" }

@@ -1,0 +1,151 @@
+rule_files:
+  - ../rules/etcd.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    name: a healthy configuration store raises nothing
+    input_series:
+      - series: 'etcd_server_has_leader{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '1+0x24'
+      - series: 'etcd_server_has_leader{job="etcd",instance="etcd-a2:2381",site="a",cluster="etcd-a"}'
+        values: '1+0x24'
+      - series: 'etcd_server_leader_changes_seen_total{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '2+0x24'
+      - series: 'etcd_server_proposals_failed_total{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '0+0x24'
+      - series: 'etcd_disk_wal_fsync_duration_seconds_bucket{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a",le="0.1"}'
+        values: '0+10x24'
+      - series: 'etcd_disk_wal_fsync_duration_seconds_bucket{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a",le="1"}'
+        values: '0+10x24'
+      - series: 'etcd_disk_wal_fsync_duration_seconds_bucket{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a",le="+Inf"}'
+        values: '0+10x24'
+      - series: 'etcd_mvcc_db_total_size_in_bytes{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '1000000000+0x24'
+      - series: 'etcd_server_quota_backend_bytes{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '2147483648+0x24'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EtcdNoLeader
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EtcdLeaderChangesFrequent
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EtcdProposalsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EtcdSlowDiskSync
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: EtcdBackendQuotaNearlyFull
+        exp_alerts: []
+
+  - interval: 1m
+    name: a member loses sight of the leader
+    input_series:
+      - series: 'etcd_server_has_leader{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '1 1 0 0 0 0 0 0'
+      - series: 'etcd_server_has_leader{job="etcd",instance="etcd-a2:2381",site="a",cluster="etcd-a"}'
+        values: '1+0x7'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: EtcdNoLeader
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: etcd
+              instance: etcd-a1:2381
+              site: a
+              cluster: etcd-a
+            exp_annotations:
+              summary: "etcd member etcd-a1:2381 in cluster etcd-a sees no leader."
+              description: "This member cannot see a leader, so it will reject reads and writes. Every database node that depends on this cluster will lose its lease if the condition persists."
+
+  - interval: 1m
+    name: the cluster re-elects repeatedly and rejects proposals
+    input_series:
+      - series: 'etcd_server_leader_changes_seen_total{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '0+1x24'
+      - series: 'etcd_server_proposals_failed_total{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '0+1x24'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EtcdLeaderChangesFrequent
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: etcd
+              instance: etcd-a1:2381
+              site: a
+              cluster: etcd-a
+            exp_annotations:
+              summary: "etcd cluster etcd-a is re-electing frequently, seen by etcd-a1:2381."
+              description: "More than three leader changes in fifteen minutes. Look for network loss or slow disks between the members before investigating the database layer."
+      - eval_time: 20m
+        alertname: EtcdProposalsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: etcd
+              instance: etcd-a1:2381
+              site: a
+              cluster: etcd-a
+            exp_annotations:
+              summary: "etcd member etcd-a1:2381 in cluster etcd-a is failing proposals."
+              description: "Proposals are being rejected, which usually accompanies a leaderless period or a member that cannot keep up with the log."
+
+  - interval: 1m
+    name: write-ahead log syncs become slow
+    input_series:
+      - series: 'etcd_disk_wal_fsync_duration_seconds_bucket{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a",le="0.1"}'
+        values: '0+0x24'
+      - series: 'etcd_disk_wal_fsync_duration_seconds_bucket{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a",le="1"}'
+        values: '0+10x24'
+      - series: 'etcd_disk_wal_fsync_duration_seconds_bucket{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a",le="+Inf"}'
+        values: '0+10x24'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EtcdSlowDiskSync
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: etcd-a1:2381
+              cluster: etcd-a
+            exp_annotations:
+              summary: "etcd member etcd-a1:2381 in cluster etcd-a has slow disk syncs."
+              description: "The 99th percentile write-ahead log sync is above half a second. Leases cannot be renewed reliably at this latency and spurious failovers become likely."
+
+  - interval: 1m
+    name: the backend database approaches its quota
+    input_series:
+      - series: 'etcd_mvcc_db_total_size_in_bytes{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '1800000000+0x24'
+      - series: 'etcd_server_quota_backend_bytes{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '2147483648+0x24'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: EtcdBackendQuotaNearlyFull
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: etcd
+              instance: etcd-a1:2381
+              site: a
+              cluster: etcd-a
+            exp_annotations:
+              summary: "etcd member etcd-a1:2381 in cluster etcd-a is near its storage quota."
+              description: "The backend database has passed eighty percent of its configured quota. On reaching the quota the cluster goes read-only, which takes the whole database tier down with it. Compact and defragment."
+
+  - interval: 1m
+    name: a member reporting no quota is not treated as exhausted
+    input_series:
+      - series: 'etcd_mvcc_db_total_size_in_bytes{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '1800000000+0x24'
+      - series: 'etcd_server_quota_backend_bytes{job="etcd",instance="etcd-a1:2381",site="a",cluster="etcd-a"}'
+        values: '0+0x24'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: EtcdBackendQuotaNearlyFull
+        exp_alerts: []
